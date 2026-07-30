@@ -1,0 +1,287 @@
+-- Защитная Система: Цитадель Абсолют v1.2 (No Teleport Release)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Stats = game:GetService("Stats")
+local player = Players.LocalPlayer
+
+local playerGui = player:WaitForChild("PlayerGui")
+
+if playerGui:FindFirstChild("CitadelUltimateGUI") then
+    playerGui.CitadelUltimateGUI:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "CitadelUltimateGUI"
+ScreenGui.Parent = playerGui
+ScreenGui.ResetOnSpawn = false
+
+local currentTheme = {
+    main = Color3.fromRGB(10, 20, 35), 
+    tab = Color3.fromRGB(5, 12, 22), 
+    accent = Color3.fromRGB(0, 170, 255), 
+    text = Color3.fromRGB(130, 200, 255)
+}
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = currentTheme.main
+MainFrame.BackgroundTransparency = 0.25
+MainFrame.Position = UDim2.new(0.5, -250, 0.5, -180)
+MainFrame.Size = UDim2.new(0, 500, 0, 360)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 8)
+UICorner.Parent = MainFrame
+
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Parent = MainFrame
+UIStroke.Color = currentTheme.accent
+UIStroke.Thickness = 1.5
+
+local TabList = Instance.new("Frame")
+TabList.Parent = MainFrame
+TabList.BackgroundColor3 = currentTheme.tab
+TabList.BackgroundTransparency = 0.4
+TabList.Size = UDim2.new(0, 130, 1, 0)
+
+local TabCorner = Instance.new("UICorner")
+TabCorner.CornerRadius = UDim.new(0, 8)
+TabCorner.Parent = TabList
+
+local TabListLayout = Instance.new("UIListLayout")
+TabListLayout.Parent = TabList
+TabListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+TabListLayout.Padding = UDim.new(0, 4)
+
+local TopBar = Instance.new("Frame")
+TopBar.Parent = MainFrame
+TopBar.BackgroundTransparency = 1
+TopBar.Position = UDim2.new(0, 140, 0, 5)
+TopBar.Size = UDim2.new(1, -150, 0, 30)
+
+local Title = Instance.new("TextLabel")
+Title.Parent = TopBar
+Title.BackgroundTransparency = 1
+Title.Size = UDim2.new(0, 300, 1, 0)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "🛡️ Цитадель Абсолют v1.2"
+Title.TextColor3 = currentTheme.accent
+Title.TextSize = 13
+
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Parent = TopBar
+MinimizeBtn.BackgroundColor3 = currentTheme.tab
+MinimizeBtn.Position = UDim2.new(1, -30, 0, 0)
+MinimizeBtn.Size = UDim2.new(0, 28, 0, 28)
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.Text = "-"
+MinimizeBtn.TextColor3 = currentTheme.accent
+MinimizeBtn.TextSize = 16
+
+local MinCorner = Instance.new("UICorner")
+MinCorner.CornerRadius = UDim.new(0, 6)
+MinCorner.Parent = MinimizeBtn
+
+local Container = Instance.new("Frame")
+Container.Parent = MainFrame
+Container.BackgroundTransparency = 1
+Container.Position = UDim2.new(0, 140, 0, 40)
+Container.Size = UDim2.new(1, -150, 1, -45)
+
+local pages = {}
+
+local function createTab(name)
+    local page = Instance.new("ScrollingFrame")
+    page.Parent = Container
+    page.BackgroundTransparency = 1
+    page.Size = UDim2.new(1, 0, 1, 0)
+    page.CanvasSize = UDim2.new(0, 0, 2.0, 0)
+    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    page.ScrollBarThickness = 4
+    page.Visible = false
+
+    local layout = Instance.new("UIListLayout")
+    layout.Parent = page
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Padding = UDim.new(0, 6)
+
+    local tabBtn = Instance.new("TextButton")
+    tabBtn.Parent = TabList
+    tabBtn.BackgroundColor3 = currentTheme.tab
+    tabBtn.BackgroundTransparency = 0.6
+    tabBtn.Size = UDim2.new(1, 0, 0, 36)
+    tabBtn.Font = Enum.Font.GothamBold
+    tabBtn.Text = name
+    tabBtn.TextColor3 = currentTheme.text
+    tabBtn.TextSize = 12
+
+    tabBtn.MouseButton1Click:Connect(function()
+        for _, p in pairs(pages) do p.Visible = false end
+        page.Visible = true
+    end)
+
+    if #pages == 0 then page.Visible = true end
+    table.insert(pages, page)
+    return page
+end
+
+local function createSectionHeader(page, titleText)
+    local header = Instance.new("TextLabel")
+    header.Parent = page
+    header.BackgroundTransparency = 1
+    header.Size = UDim2.new(1, -10, 0, 24)
+    header.Font = Enum.Font.GothamBold
+    header.Text = "=== " .. titleText .. " ==="
+    header.TextColor3 = currentTheme.accent
+    header.TextSize = 11
+end
+
+local isMinimized = false
+MinimizeBtn.MouseButton1Click:Connect(function()
+    isMinimized = not isMinimized
+    Container.Visible = not isMinimized
+    TabList.Visible = not isMinimized
+    if isMinimized then
+        MainFrame.Size = UDim2.new(0, 500, 0, 40)
+        MinimizeBtn.Text = "+"
+    else
+        MainFrame.Size = UDim2.new(0, 500, 0, 360)
+        MinimizeBtn.Text = "-"
+    end
+end)
+
+local function createToggle(page, name, desc, callback)
+    local btnFrame = Instance.new("Frame")
+    btnFrame.Parent = page
+    btnFrame.BackgroundColor3 = currentTheme.tab
+    btnFrame.BackgroundTransparency = 0.4
+    btnFrame.Size = UDim2.new(1, -10, 0, 48)
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 6)
+    corner.Parent = btnFrame
+    
+    local btn = Instance.new("TextButton")
+    btn.Parent = btnFrame
+    btn.BackgroundTransparency = 1
+    btn.Size = UDim2.new(1, 0, 0, 24)
+    btn.Font = Enum.Font.GothamBold
+    btn.Text = name
+    btn.TextColor3 = currentTheme.accent
+    btn.TextSize = 12
+    
+    local lbl = Instance.new("TextLabel")
+    lbl.Parent = btnFrame
+    lbl.BackgroundTransparency = 1
+    lbl.Position = UDim2.new(0, 8, 0, 24)
+    lbl.Size = UDim2.new(1, -16, 0, 20)
+    lbl.Font = Enum.Font.Gotham
+    lbl.Text = desc
+    lbl.TextColor3 = currentTheme.text
+    lbl.TextSize = 9
+    
+    local active = false
+    btn.MouseButton1Click:Connect(function()
+        active = not active
+        if active then
+            btnFrame.BackgroundColor3 = currentTheme.accent
+            btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        else
+            btnFrame.BackgroundColor3 = currentTheme.tab
+            btn.TextColor3 = currentTheme.accent
+        end
+        callback(active)
+    end)
+end
+
+-- Индикатор ХП
+local hpIndicator = Instance.new("TextLabel")
+hpIndicator.Parent = ScreenGui
+hpIndicator.BackgroundColor3 = currentTheme.main
+hpIndicator.BackgroundTransparency = 0.3
+hpIndicator.Position = UDim2.new(1, -195, 0, 2)
+hpIndicator.Size = UDim2.new(0, 185, 0, 30)
+hpIndicator.Font = Enum.Font.GothamBold
+hpIndicator.Text = "❤️ HP: 100"
+hpIndicator.TextColor3 = currentTheme.accent
+hpIndicator.TextSize = 11
+
+local hpCorner = Instance.new("UICorner")
+hpCorner.CornerRadius = UDim.new(0, 8)
+hpCorner.Parent = hpIndicator
+
+RunService.Heartbeat:Connect(function()
+    pcall(function()
+        local char = player.Character
+        if char then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hpIndicator.Text = "❤️ HP: " .. math.floor(hum.Health)
+            end
+        end
+    end)
+end)
+
+-- Оповещения
+local alertLabel = Instance.new("TextLabel")
+alertLabel.Parent = ScreenGui
+alertLabel.BackgroundTransparency = 1
+alertLabel.Position = UDim2.new(0.5, -200, 0.12, 0)
+alertLabel.Size = UDim2.new(0, 400, 0, 50)
+alertLabel.Font = Enum.Font.GothamBold
+alertLabel.Text = ""
+alertLabel.TextColor3 = Color3.fromRGB(255, 0, 0)
+alertLabel.TextSize = 22
+alertLabel.Visible = false
+
+local function showAlert(text)
+    alertLabel.Text = text
+    alertLabel.Visible = true
+    task.delay(3, function() alertLabel.Visible = false end)
+end
+
+-- Вкладка: Защита
+local tabDefense = createTab("🛡️ Защита")
+createSectionHeader(tabDefense, "Бессмертие")
+
+createToggle(tabDefense, "Бесконечные жизни (Godmode)", "Автоматически восстанавливает здоровье.", function(state)
+    _G.GodMode = state
+    task.spawn(function()
+        while _G.GodMode do
+            task.wait(0.2)
+            pcall(function()
+                local hum = player.Character:FindFirstChildOfClass("Humanoid")
+                if hum then hum.Health = hum.MaxHealth end
+            end)
+        end
+    end)
+end)
+
+-- Вкладка: Передвижение
+local tabMovement = createTab("⚡ Движение")
+createSectionHeader(tabMovement, "Свобода передвижения")
+
+createToggle(tabMovement, "NoClip (Хождение сквозь стены)", "Позволяет проходить сквозь преграды.", function(state)
+    _G.NoClip = state
+    RunService.Stepped:Connect(function()
+        if _G.NoClip and player.Character then
+            for _, part in pairs(player.Character:GetDescendants()) do
+                if part:IsA("BasePart") then part.CanCollide = false end
+            end
+        end
+    end)
+end)
+
+createToggle(tabMovement, "Бесконечный прыжок (InfJump)", "Прыжки в воздухе.", function(state)
+    _G.InfJump = state
+    UserInputService.JumpRequest:Connect(function()
+        if _G.InfJump and player.Character and player.Character:FindFirstChild("Humanoid") then
+            player.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end)
+end)
+
+print("✅ Цитадель Абсолют успешно загружена (без телепорта)!")
